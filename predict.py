@@ -1,13 +1,18 @@
 import tensorflow as tf
 import numpy as np
 from PIL import Image
+from tensorflow.keras.applications.mobilenet_v2 import preprocess_input
 import sys
 import os
 
 from rules_engine.questionnaire import run_questionnaire
 from rules_engine.porosity import analyze_porosity
 from rules_engine.damage import analyze_damage
-from rules_engine.recommendation import display_full_recommendation  # ✅ updated import
+from rules_engine.recommendation import (
+    damage_to_level,
+    display_full_recommendation,
+    porosity_to_level,
+)
 
 MODEL_PATH = "hair_type_model.h5"
 IMG_SIZE = 224
@@ -31,7 +36,8 @@ def predict_hair(image_path):
         img = Image.open(image_path).convert('RGB')
         img = img.resize((IMG_SIZE, IMG_SIZE))
 
-        img_array = np.array(img) / 255.0
+        # Same scaling as in training. Dividing by 255 here gave the model inputs it never saw.
+        img_array = preprocess_input(np.array(img, dtype=np.float32))
         img_array = np.expand_dims(img_array, axis=0)
 
         predictions = model.predict(img_array, verbose=0)
@@ -59,7 +65,9 @@ def predict_hair(image_path):
         damage = analyze_damage(answers)
 
         # ── FULL REPORT + LIVE PRODUCT SCRAPING ───────────────────
-        display_full_recommendation(hair_type, damage.lower(), porosity.lower())  # ✅ one line
+        display_full_recommendation(
+            hair_type, damage_to_level(damage), porosity_to_level(porosity)
+        )
 
     except Exception as e:
         print("❌ Error during prediction:", e)

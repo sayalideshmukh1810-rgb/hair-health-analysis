@@ -4,6 +4,16 @@
 
 from rules_engine.products import get_and_display_live_products
 
+def damage_to_level(result: str) -> str:
+    """Turn analyze_damage()'s label into the key used by the advice and product tables."""
+    return "high" if result in ("Moderate Damage", "Severe Damage") else "low"
+
+
+def porosity_to_level(result: str) -> str:
+    """Turn analyze_porosity()'s label ("High Porosity") into a table key ("high")."""
+    return result.split()[0].lower()
+
+
 AVOID_RULES = {
     "curly": [
         "Sulfate-heavy shampoos (strip natural oils)",
